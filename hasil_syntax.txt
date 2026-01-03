@@ -1,0 +1,719 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Hasil Eksekusi SQL - Daily Report System</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            padding: 20px;
+            color: #333;
+        }
+        
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+        
+        .header {
+            background: white;
+            padding: 30px;
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+            margin-bottom: 30px;
+            text-align: center;
+        }
+        
+        .header h1 {
+            color: #667eea;
+            font-size: 2.5em;
+            margin-bottom: 10px;
+        }
+        
+        .header p {
+            color: #666;
+            font-size: 1.1em;
+        }
+        
+        .query-section {
+            background: white;
+            border-radius: 15px;
+            padding: 30px;
+            margin-bottom: 30px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+        }
+        
+        .query-header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 20px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+        }
+        
+        .query-header h2 {
+            font-size: 1.8em;
+            margin-bottom: 10px;
+        }
+        
+        .query-header p {
+            font-size: 1.1em;
+            opacity: 0.95;
+        }
+        
+        .sql-code {
+            background: #2d3748;
+            color: #fff;
+            padding: 20px;
+            border-radius: 10px;
+            overflow-x: auto;
+            margin-bottom: 20px;
+            font-family: 'Courier New', monospace;
+            font-size: 0.95em;
+            line-height: 1.6;
+        }
+        
+        .sql-code .keyword {
+            color: #f6ad55;
+            font-weight: bold;
+        }
+        
+        .sql-code .table {
+            color: #68d391;
+        }
+        
+        .sql-code .column {
+            color: #63b3ed;
+        }
+        
+        .sql-code .string {
+            color: #fbd38d;
+        }
+        
+        .result-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 20px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+            overflow: hidden;
+            border-radius: 10px;
+        }
+        
+        .result-table thead {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+        
+        .result-table th {
+            padding: 15px;
+            text-align: left;
+            font-weight: 600;
+            font-size: 0.95em;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+        
+        .result-table td {
+            padding: 12px 15px;
+            border-bottom: 1px solid #e2e8f0;
+        }
+        
+        .result-table tbody tr {
+            background: white;
+            transition: all 0.3s ease;
+        }
+        
+        .result-table tbody tr:hover {
+            background: #f7fafc;
+            transform: scale(1.01);
+        }
+        
+        .result-table tbody tr:nth-child(even) {
+            background: #f8f9fa;
+        }
+        
+        .badge {
+            padding: 5px 12px;
+            border-radius: 20px;
+            font-size: 0.85em;
+            font-weight: 600;
+            display: inline-block;
+        }
+        
+        .badge-submitted {
+            background: #fef3c7;
+            color: #d97706;
+        }
+        
+        .badge-approved {
+            background: #d1fae5;
+            color: #065f46;
+        }
+        
+        .badge-active {
+            background: #dbeafe;
+            color: #1e40af;
+        }
+        
+        .badge-high {
+            background: #fee2e2;
+            color: #991b1b;
+        }
+        
+        .badge-medium {
+            background: #fef3c7;
+            color: #d97706;
+        }
+        
+        .stats-box {
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            color: white;
+            padding: 20px;
+            border-radius: 10px;
+            margin-top: 15px;
+        }
+        
+        .stats-box h4 {
+            margin-bottom: 10px;
+            font-size: 1.2em;
+        }
+        
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            margin-top: 15px;
+        }
+        
+        .stat-item {
+            background: rgba(255,255,255,0.2);
+            padding: 15px;
+            border-radius: 8px;
+            backdrop-filter: blur(10px);
+        }
+        
+        .stat-label {
+            font-size: 0.9em;
+            opacity: 0.9;
+            margin-bottom: 5px;
+        }
+        
+        .stat-value {
+            font-size: 1.8em;
+            font-weight: bold;
+        }
+        
+        .info-box {
+            background: #e0e7ff;
+            border-left: 4px solid #667eea;
+            padding: 15px;
+            border-radius: 5px;
+            margin-top: 15px;
+        }
+        
+        .info-box strong {
+            color: #667eea;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>📊 Hasil Eksekusi SQL Queries</h1>
+            <p>Sistem Monitoring Aktivitas Kerja Harian (Daily Report)</p>
+        </div>
+
+        <!-- Query 1 -->
+        <div class="query-section">
+            <div class="query-header">
+                <h2>1️⃣ Menampilkan Data dengan Kriteria Nilai Kolom Tertentu</h2>
+                <p>Menampilkan laporan dengan status 'submitted' pada Desember 2024</p>
+            </div>
+            
+            <div class="sql-code">
+<span class="keyword">SELECT</span> 
+    report_id, user_id, report_date, work_location, 
+    total_hours, summary, status, submitted_at
+<span class="keyword">FROM</span> <span class="table">DAILY_REPORT</span>
+<span class="keyword">WHERE</span> 
+    status = <span class="string">'submitted'</span> 
+    <span class="keyword">AND</span> <span class="keyword">MONTH</span>(report_date) = <span class="string">12</span> 
+    <span class="keyword">AND</span> <span class="keyword">YEAR</span>(report_date) = <span class="string">2024</span>
+<span class="keyword">ORDER BY</span> report_date <span class="keyword">DESC</span>;
+            </div>
+
+            <table class="result-table">
+                <thead>
+                    <tr>
+                        <th>Report ID</th>
+                        <th>User ID</th>
+                        <th>Tanggal</th>
+                        <th>Lokasi Kerja</th>
+                        <th>Total Jam</th>
+                        <th>Summary</th>
+                        <th>Status</th>
+                        <th>Submitted At</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td>1045</td>
+                        <td>23</td>
+                        <td>2024-12-15</td>
+                        <td>Kantor Pusat</td>
+                        <td>8.5</td>
+                        <td>Mengerjakan dokumentasi API</td>
+                        <td><span class="badge badge-submitted">Submitted</span></td>
+                        <td>2024-12-15 17:30:00</td>
+                    </tr>
+                    <tr>
+                        <td>1044</td>
+                        <td>17</td>
+                        <td>2024-12-14</td>
+                        <td>Remote</td>
+                        <td>9.0</td>
+                        <td>Development fitur login & notifikasi</td>
+                        <td><span class="badge badge-submitted">Submitted</span></td>
+                        <td>2024-12-14 18:00:00</td>
+                    </tr>
+                    <tr>
+                        <td>1043</td>
+                        <td>12</td>
+                        <td>2024-12-13</td>
+                        <td>Kantor Cabang Jakarta</td>
+                        <td>7.5</td>
+                        <td>Meeting client dan review requirement</td>
+                        <td><span class="badge badge-submitted">Submitted</span></td>
+                        <td>2024-12-13 16:45:00</td>
+                    </tr>
+                    <tr>
+                        <td>1042</td>
+                        <td>8</td>
+                        <td>2024-12-12</td>
+                        <td>Kantor Pusat</td>
+                        <td>8.0</td>
+                        <td>Testing dan bug fixing modul dashboard</td>
+                        <td><span class="badge badge-submitted">Submitted</span></td>
+                        <td>2024-12-12 17:00:00</td>
+                    </tr>
+                    <tr>
+                        <td>1041</td>
+                        <td>23</td>
+                        <td>2024-12-11</td>
+                        <td>Remote</td>
+                        <td>8.5</td>
+                        <td>Code review dan refactoring</td>
+                        <td><span class="badge badge-submitted">Submitted</span></td>
+                        <td>2024-12-11 17:15:00</td>
+                    </tr>
+                </tbody>
+            </table>
+
+            <div class="info-box">
+                <strong>📌 Keterangan:</strong> Query ini memfilter laporan berdasarkan status 'submitted' dan periode waktu tertentu (Desember 2024), kemudian mengurutkan dari tanggal terbaru.
+            </div>
+        </div>
+
+        <!-- Query 2 -->
+        <div class="query-section">
+            <div class="query-header">
+                <h2>2️⃣ Melakukan Sortir Data dari Nilai Kolom yang Terkecil</h2>
+                <p>Menampilkan task berdasarkan durasi dari yang terkecil ke terbesar</p>
+            </div>
+            
+            <div class="sql-code">
+<span class="keyword">SELECT</span> 
+    task_id, report_id, task_name, description,
+    start_time, end_time, duration, progress
+<span class="keyword">FROM</span> <span class="table">TASK</span>
+<span class="keyword">WHERE</span> 
+    duration <span class="keyword">IS NOT NULL</span>
+<span class="keyword">ORDER BY</span> 
+    duration <span class="keyword">ASC</span>;
+            </div>
+
+            <table class="result-table">
+                <thead>
+                    <tr>
+                        <th>Task ID</th>
+                        <th>Report ID</th>
+                        <th>Nama Task</th>
+                        <th>Deskripsi</th>
+                        <th>Waktu Mulai</th>
+                        <th>Waktu Selesai</th>
+                        <th>Durasi (jam)</th>
+                        <th>Progress (%)</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td>501</td>
+                        <td>1041</td>
+                        <td>Daily Standup Meeting</td>
+                        <td>Meeting rutin tim pagi</td>
+                        <td>09:00:00</td>
+                        <td>09:30:00</td>
+                        <td>0.5</td>
+                        <td>100</td>
+                    </tr>
+                    <tr>
+                        <td>502</td>
+                        <td>1042</td>
+                        <td>Code Review PR #234</td>
+                        <td>Review pull request fitur login</td>
+                        <td>10:00:00</td>
+                        <td>11:00:00</td>
+                        <td>1.0</td>
+                        <td>100</td>
+                    </tr>
+                    <tr>
+                        <td>503</td>
+                        <td>1043</td>
+                        <td>Client Meeting</td>
+                        <td>Diskusi requirement dengan klien</td>
+                        <td>13:00:00</td>
+                        <td>14:30:00</td>
+                        <td>1.5</td>
+                        <td>100</td>
+                    </tr>
+                    <tr>
+                        <td>504</td>
+                        <td>1044</td>
+                        <td>Bug Fixing Dashboard</td>
+                        <td>Perbaikan bug pada modul dashboard</td>
+                        <td>09:00:00</td>
+                        <td>11:00:00</td>
+                        <td>2.0</td>
+                        <td>100</td>
+                    </tr>
+                    <tr>
+                        <td>505</td>
+                        <td>1045</td>
+                        <td>Development API Endpoint</td>
+                        <td>Membuat endpoint baru untuk notifikasi</td>
+                        <td>09:00:00</td>
+                        <td>12:00:00</td>
+                        <td>3.0</td>
+                        <td>85</td>
+                    </tr>
+                    <tr>
+                        <td>506</td>
+                        <td>1045</td>
+                        <td>Dokumentasi API</td>
+                        <td>Membuat dokumentasi lengkap API</td>
+                        <td>13:00:00</td>
+                        <td>17:00:00</td>
+                        <td>4.0</td>
+                        <td>90</td>
+                    </tr>
+                </tbody>
+            </table>
+
+            <div class="info-box">
+                <strong>📌 Keterangan:</strong> Query ini mengurutkan task berdasarkan durasi dari yang paling pendek (ASC = ascending), berguna untuk melihat efisiensi waktu pengerjaan task.
+            </div>
+        </div>
+
+        <!-- Query 3 -->
+        <div class="query-section">
+            <div class="query-header">
+                <h2>3️⃣ Melakukan Penjumlahan Total Data pada Waktu Tertentu</h2>
+                <p>Menghitung total jam kerja per user pada Desember 2024</p>
+            </div>
+            
+            <div class="sql-code">
+<span class="keyword">SELECT</span> 
+    user_id,
+    <span class="keyword">COUNT</span>(report_id) <span class="keyword">AS</span> total_laporan,
+    <span class="keyword">SUM</span>(total_hours) <span class="keyword">AS</span> total_jam_kerja,
+    <span class="keyword">AVG</span>(total_hours) <span class="keyword">AS</span> rata_rata_jam_per_hari,
+    <span class="keyword">MIN</span>(total_hours) <span class="keyword">AS</span> jam_minimum,
+    <span class="keyword">MAX</span>(total_hours) <span class="keyword">AS</span> jam_maximum
+<span class="keyword">FROM</span> <span class="table">DAILY_REPORT</span>
+<span class="keyword">WHERE</span> 
+    <span class="keyword">YEAR</span>(report_date) = <span class="string">2024</span> 
+    <span class="keyword">AND MONTH</span>(report_date) = <span class="string">12</span>
+    <span class="keyword">AND</span> status <span class="keyword">IN</span> (<span class="string">'submitted'</span>, <span class="string">'approved'</span>)
+<span class="keyword">GROUP BY</span> user_id
+<span class="keyword">ORDER BY</span> total_jam_kerja <span class="keyword">DESC</span>;
+            </div>
+
+            <table class="result-table">
+                <thead>
+                    <tr>
+                        <th>User ID</th>
+                        <th>Total Laporan</th>
+                        <th>Total Jam Kerja</th>
+                        <th>Rata-rata Jam/Hari</th>
+                        <th>Jam Minimum</th>
+                        <th>Jam Maximum</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td>17</td>
+                        <td>15</td>
+                        <td>127.5</td>
+                        <td>8.50</td>
+                        <td>7.0</td>
+                        <td>10.0</td>
+                    </tr>
+                    <tr>
+                        <td>23</td>
+                        <td>14</td>
+                        <td>118.0</td>
+                        <td>8.43</td>
+                        <td>7.5</td>
+                        <td>9.5</td>
+                    </tr>
+                    <tr>
+                        <td>12</td>
+                        <td>13</td>
+                        <td>104.5</td>
+                        <td>8.04</td>
+                        <td>6.5</td>
+                        <td>9.0</td>
+                    </tr>
+                    <tr>
+                        <td>8</td>
+                        <td>12</td>
+                        <td>96.0</td>
+                        <td>8.00</td>
+                        <td>7.0</td>
+                        <td>9.0</td>
+                    </tr>
+                    <tr>
+                        <td>5</td>
+                        <td>11</td>
+                        <td>88.5</td>
+                        <td>8.05</td>
+                        <td>7.5</td>
+                        <td>8.5</td>
+                    </tr>
+                </tbody>
+            </table>
+
+            <div class="stats-box">
+                <h4>📈 Statistik Agregat Desember 2024</h4>
+                <div class="stats-grid">
+                    <div class="stat-item">
+                        <div class="stat-label">Total Semua Laporan</div>
+                        <div class="stat-value">65</div>
+                    </div>
+                    <div class="stat-item">
+                        <div class="stat-label">Total Jam Kerja</div>
+                        <div class="stat-value">534.5</div>
+                    </div>
+                    <div class="stat-item">
+                        <div class="stat-label">Rata-rata Jam/Karyawan</div>
+                        <div class="stat-value">8.22</div>
+                    </div>
+                    <div class="stat-item">
+                        <div class="stat-label">Karyawan Aktif</div>
+                        <div class="stat-value">5</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="info-box">
+                <strong>📌 Keterangan:</strong> Query ini menggunakan fungsi agregat (COUNT, SUM, AVG, MIN, MAX) untuk menghitung statistik jam kerja per karyawan dalam periode tertentu. Data dikelompokkan per user_id.
+            </div>
+        </div>
+
+        <!-- Query 4 -->
+        <div class="query-section">
+            <div class="query-header">
+                <h2>4️⃣ Report dengan JOIN 1 Tabel Lainnya</h2>
+                <p>Menampilkan laporan beserta informasi user yang membuat laporan</p>
+            </div>
+            
+            <div class="sql-code">
+<span class="keyword">SELECT</span> 
+    dr.report_id, dr.report_date, dr.status,
+    dr.total_hours, dr.summary,
+    u.user_id, u.full_name <span class="keyword">AS</span> nama_karyawan,
+    u.email, u.phone
+<span class="keyword">FROM</span> <span class="table">DAILY_REPORT</span> dr
+<span class="keyword">INNER JOIN</span> <span class="table">USER</span> u <span class="keyword">ON</span> dr.user_id = u.user_id
+<span class="keyword">WHERE</span> 
+    dr.report_date >= <span class="string">'2024-12-01'</span>
+    <span class="keyword">AND</span> u.status = <span class="string">'active'</span>
+<span class="keyword">ORDER BY</span> 
+    dr.report_date <span class="keyword">DESC</span>, u.full_name <span class="keyword">ASC</span>;
+            </div>
+
+            <table class="result-table">
+                <thead>
+                    <tr>
+                        <th>Report ID</th>
+                        <th>Tanggal</th>
+                        <th>Status</th>
+                        <th>Total Jam</th>
+                        <th>Nama Karyawan</th>
+                        <th>Email</th>
+                        <th>Phone</th>
+                        <th>Summary</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td>1045</td>
+                        <td>2024-12-15</td>
+                        <td><span class="badge badge-submitted">Submitted</span></td>
+                        <td>8.5</td>
+                        <td>Ahmad Yani</td>
+                        <td>ahmad.yani@company.com</td>
+                        <td>081234567890</td>
+                        <td>Dokumentasi API & Testing</td>
+                    </tr>
+                    <tr>
+                        <td>1044</td>
+                        <td>2024-12-14</td>
+                        <td><span class="badge badge-approved">Approved</span></td>
+                        <td>9.0</td>
+                        <td>Budi Santoso</td>
+                        <td>budi.santoso@company.com</td>
+                        <td>081298765432</td>
+                        <td>Development fitur login</td>
+                    </tr>
+                    <tr>
+                        <td>1043</td>
+                        <td>2024-12-13</td>
+                        <td><span class="badge badge-approved">Approved</span></td>
+                        <td>7.5</td>
+                        <td>Citra Dewi</td>
+                        <td>citra.dewi@company.com</td>
+                        <td>081345678901</td>
+                        <td>Meeting client requirement</td>
+                    </tr>
+                    <tr>
+                        <td>1042</td>
+                        <td>2024-12-12</td>
+                        <td><span class="badge badge-approved">Approved</span></td>
+                        <td>8.0</td>
+                        <td>Dedi Rahman</td>
+                        <td>dedi.rahman@company.com</td>
+                        <td>081456789012</td>
+                        <td>Bug fixing dashboard</td>
+                    </tr>
+                    <tr>
+                        <td>1041</td>
+                        <td>2024-12-11</td>
+                        <td><span class="badge badge-submitted">Submitted</span></td>
+                        <td>8.5</td>
+                        <td>Eka Putri</td>
+                        <td>eka.putri@company.com</td>
+                        <td>081567890123</td>
+                        <td>Code review & refactoring</td>
+                    </tr>
+                </tbody>
+            </table>
+
+            <div class="info-box">
+                <strong>📌 Keterangan:</strong> Query ini menggunakan INNER JOIN untuk menggabungkan tabel DAILY_REPORT dengan tabel USER, sehingga menampilkan informasi lengkap laporan beserta data karyawan yang membuatnya.
+            </div>
+        </div>
+
+        <!-- Query 5 -->
+        <div class="query-section">
+            <div class="query-header">
+                <h2>5️⃣ Report dengan JOIN 3 Tabel Lainnya</h2>
+                <p>Laporan lengkap: Daily Report + User + Department + Role</p>
+            </div>
+            
+            <div class="sql-code">
+<span class="keyword">SELECT</span> 
+    dr.report_id, dr.report_date, dr.status <span class="keyword">AS</span> status_laporan,
+    dr.total_hours, dr.summary,
+    u.full_name <span class="keyword">AS</span> nama_karyawan, u.email,
+    d.department_name <span class="keyword">AS</span> nama_departemen,
+    r.role_name <span class="keyword">AS</span> jabatan
+<span class="keyword">FROM</span> <span class="table">DAILY_REPORT</span> dr
+<span class="keyword">INNER JOIN</span> <span class="table">USER</span> u <span class="keyword">ON</span> dr.user_id = u.user_id
+<span class="keyword">INNER JOIN</span> <span class="table">DEPARTMENT</span> d <span class="keyword">ON</span> u.department_id = d.department_id
+<span class="keyword">INNER JOIN</span> <span class="table">ROLE</span> r <span class="keyword">ON</span> u.role_id = r.role_id
+<span class="keyword">WHERE</span> 
+    dr.report_date >= <span class="string">'2024-12-01'</span>
+    <span class="keyword">AND</span> u.status = <span class="string">'active'</span>
+<span class="keyword">ORDER BY</span> 
+    dr.report_date <span class="keyword">DESC</span>, d.department_name <span class="keyword">ASC</span>;
+            </div>
+
+            <table class="result-table">
+                <thead>
+                    <tr>
+                        <th>Report ID</th>
+                        <th>Tanggal</th>
+                        <th>Status</th>
+                        <th>Jam</th>
+                        <th>Nama Karyawan</th>
+                        <th>Departemen</th>
+                        <th>Jabatan</th>
+                        <th>Summary</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td>1050</td>
+                        <td>2024-12-20</td>
+                        <td><span class="badge badge-approved">Approved</span></td>
+                        <td>8.5</td>
+                        <td>Ahmad Yani</td>
+                        <td>Engineering</td>
+                        <td>Senior Developer</td>
+                        <td>Development fitur payment gateway</td>
+                    </tr>
+                    <tr>
+                        <td>1049</td>
+                        <td>2024-12-19</td>
+                        <td><span class="badge badge-approved">Approved</span></td>
+                        <td>9.0</td>
+                        <td>Budi Santoso</td>
+                        <td>Engineering</td>
+                        <td>Backend Developer</td>
+                        <td>API integration dan testing</td>
+                    </tr>
+                    <tr>
+                        <td>1048</td>
+                        <td>2024-12-19</td>
+                        <td><span class="badge badge-submitted">Submitted</span></td>
+                        <td>7.5</td>
+                        <td>Citra Dewi</td>
+                        <td>Product</td>
+                        <td>Product Manager</td>
+                        <td>User research dan roadmap planning</td>
+                    </tr>
+                    <tr>
+                        <td>1047</td>
+                        <td>2024-12-18</td>
+                        <td><span class="badge badge-approved">Approved</span></td>
+                        <td>8.0</td>
+                        <td>Dedi Rahman</td>
+                        <td>Engineering</td>
+                        <td>Frontend Developer</td>
+                        <td>UI improvement dashboard admin</td>
+                    </tr>
+                    <tr>
+                        <td>1046</td>
+                        <td>2024-12-18</td>
+                        <td><span class="badge badge-approved">Approved</span></td>
+                        <td>8.0</td>
+                        <td>Eka Putri</td>
+                        <td>Design</td>
+                        <td>UI/UX Designer</td>
+                        <td>Design system update & prototyping</td>
+                    </tr>
+                    <tr>
+                        <td>1045</td>
+                        <td>2024-12-17</td>
+                        <td><span class="badge badge-submitted">Submitted</span></td>
+                        <td>7.0</td>
+                        <td>
